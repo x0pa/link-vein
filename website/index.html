@@ -77,7 +77,7 @@
               <span class="wc-dot wc-red"></span>
               <span class="wc-dot wc-yellow"></span>
               <span class="wc-dot wc-green"></span>
-              <span class="wc-title">Link Vein Studio · Overview</span>
+              <span class="wc-title">Link Vein · WordPress Admin</span>
             </span>
             <img class="theme-img-light" src="assets/overview-light.png" alt="Link Vein Overview screen in Light mode showing KPIs, Link Health donut chart, PageRank equity bar chart, and top suggested links">
             <img class="theme-img-dark" src="assets/overview-dark.png" alt="Link Vein Overview screen in Dark mode showing KPIs, Link Health donut chart, PageRank equity bar chart, and top suggested links">
@@ -104,7 +104,7 @@
         <div class="section-head">
           <span class="chip chip-default">Core Capabilities</span>
           <h2>Everything publishers pay $59–$399/yr for, included free</h2>
-          <p>Deterministic algorithms and HTML-aware parsing handle the entire workflow locally—fast on shared WordPress hosting and native on the desktop.</p>
+          <p>Deterministic algorithms and HTML-aware parsing handle the entire workflow right inside WordPress—fast even on shared hosting.</p>
         </div>
 
         <div class="feature-grid">
@@ -163,9 +163,9 @@
     <section id="screens" class="section section-alt">
       <div class="container">
         <div class="section-head">
-          <span class="chip chip-accent">Real App Captures</span>
-          <h2>Inspect every screen, rendered natively in Pora.UI</h2>
-          <p>Click any mockup to inspect the full-resolution screenshot.</p>
+          <span class="chip chip-accent">Interface Preview</span>
+          <h2>Clean, focused screens with zero admin bloat</h2>
+          <p>Click any screen to inspect the full-resolution preview.</p>
         </div>
 
         <div class="tabs">
@@ -344,30 +344,30 @@
     <section id="install" class="section section-alt">
       <div class="container">
         <div class="section-head">
-          <span class="chip chip-success">Two Ways to Run</span>
-          <h2>Install in WordPress or launch the Blood + Pora.UI Studio</h2>
-          <p>Both share the exact same safe HTML mutator logic and JSON export format.</p>
+          <span class="chip chip-success">Quick Install</span>
+          <h2>Up and running in WordPress in 60 seconds</h2>
+          <p>Zero build steps, zero API keys, and zero external servers. Requires WordPress 6.2+ and PHP 8.0+.</p>
         </div>
 
         <div class="install-grid">
           <div class="card install-card">
-            <span class="chip chip-default">WordPress Plugin · GPL-2.0</span>
-            <h3>Drop into WordPress</h3>
-            <p class="muted">Zero build steps, zero external servers, pure local PHP + MySQL tables.</p>
-            <pre><code>cp -r wp-plugin/openlinks /path/to/wp-content/plugins/
-# Activate "Link Vein" in WP Admin → Plugins
-# Click "Re-Index All Posts"</code></pre>
-            <p class="install-note">Reads focus keywords from Yoast, Rank Math, and AIOSEO automatically.</p>
+            <span class="chip chip-accent">Recommended · WP Admin</span>
+            <h3>Upload the Plugin ZIP</h3>
+            <p class="muted">Install directly from your WordPress dashboard—no SSH or command line required.</p>
+            <pre><code>1. Download link-vein-v0.2.0.zip from Releases
+2. WP Admin → Plugins → Add New → Upload Plugin
+3. Activate "Link Vein"
+4. Open Link Vein → click "Re-Index All Posts"</code></pre>
+            <p class="install-note">Automatically reads focus keywords from Yoast, Rank Math, and AIOSEO.</p>
           </div>
 
           <div class="card install-card">
-            <span class="chip chip-accent">Desktop Studio · Blood + Pora.UI</span>
-            <h3>Build &amp; Run Natively</h3>
-            <p class="muted">Audit exported JSON graphs in a crisp native GPU-rendered workbench.</p>
-            <pre><code>blood pkg lock &amp;&amp; blood check
-blood test --guard
-blood run openlinks.main</code></pre>
-            <p class="install-note">Requires Blood 0.0.25 with Pora.UI packages pinned in <code>package.blood</code>.</p>
+            <span class="chip chip-default">WP-CLI · Staging &amp; CI</span>
+            <h3>Install via WP-CLI</h3>
+            <p class="muted">Drop into any WordPress environment or staging site in one command.</p>
+            <pre><code>wp plugin install link-vein-v0.2.0.zip --activate
+wp cron event run link_vein_cron_check</code></pre>
+            <p class="install-note">Includes clean uninstall teardown (<code>uninstall.php</code>) that drops custom tables without touching posts.</p>
           </div>
         </div>
       </div>

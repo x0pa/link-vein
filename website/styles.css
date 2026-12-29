@@ -431,7 +431,7 @@ body {
 
 .feature-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
   gap: 1rem;
 }
 
@@ -513,7 +513,7 @@ body {
 }
 
 .panel-grid-2 {
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
 }
 
 /* Responsive comparison table */
@@ -625,7 +625,7 @@ body {
 /* Install */
 .install-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
   gap: 1.25rem;
 }
 
@@ -724,5 +724,22 @@ dialog#lightbox::backdrop {
 @media (max-width: 720px) {
   .site-nav {
     display: none;
+  }
+
+  .container {
+    width: min(1160px, 100% - 1.5rem);
+  }
+
+  .brand-pill {
+    display: none;
+  }
+
+  .header-actions .btn {
+    padding: 0.45rem 0.8rem;
+    font-size: 0.82rem;
+  }
+
+  .hero-metrics {
+    gap: 1.25rem;
   }
 }

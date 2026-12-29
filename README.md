@@ -11,9 +11,14 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--2.0--or--later-16653f?style=flat-square" alt="License GPL-2.0-or-later"></a>
   <img src="https://img.shields.io/badge/WordPress-6.2%2B-21759b?style=flat-square" alt="WordPress 6.2+">
   <img src="https://img.shields.io/badge/PHP-8.0%2B-777bb4?style=flat-square" alt="PHP 8.0+">
-  <img src="https://img.shields.io/badge/Blood-0.0.25-151314?style=flat-square" alt="Blood 0.0.25">
-  <img src="https://img.shields.io/badge/UI-Pora.UI-c8102e?style=flat-square" alt="Pora.UI">
   <img src="https://img.shields.io/badge/AI%20Credits-0%20required-16653f?style=flat-square" alt="Zero AI credits required">
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/overview-dark.png">
+    <img src="docs/overview-light.png" alt="Link Vein Overview" width="920">
+  </picture>
 </p>
 
 ---
@@ -30,7 +35,7 @@ Most WordPress internal linking plugins charge **$59–$399/yr** (plus AI credit
 | **Local BM25 + SEO Suggestions** | ✅ | Term overlap + title & Yoast/Rank Math/AIOSEO focus keywords |
 | **Safe HTML Mutator** | ✅ | Skips `<a>`, `<h1>`–`<h6>`, `<code>`, `<pre>`, `<script>`, `<style>`, attributes, `[shortcodes]`, and preserves Gutenberg comments |
 | **Byte-Exact Batch Undo** | ✅ | Pre-edit snapshot before every insert, URL replace, or auto-link run |
-| **Broken Links & Redirects** | ✅ | Batched hourly WP-Cron `HEAD`/`GET` checks with Ignore action |
+| **Broken Links & Redirects** | ✅ | Batched hourly WP-Cron `HEAD`/`GET` checks with Unlink (keeps anchor text) & Ignore |
 | **URL Changer** | ✅ | Dry-run preview + site-wide `<a>` href replacement backed by batch Undo |
 | **Keyword Auto-Link Rules** | ✅ | Max-per-post caps, heading protection, and safe batch runs |
 | **Link Equity (PageRank)** | ✅ | Iterative local damping (`d = 0.85`, 20 iterations) over healthy dofollow internal edges |

@@ -56,6 +56,21 @@ class Link_Vein_Admin {
             } elseif ( $action === 'ignore_url' && ! empty( $_POST['url_hash'] ) ) {
                 $wpdb->update( $wpdb->prefix . 'lv_url_checks', array( 'ignored' => 1 ), array( 'url_hash' => sanitize_text_field( wp_unslash( $_POST['url_hash'] ) ) ) );
                 $notice = __( 'Ignored URL from broken link counts.', 'link-vein' );
+            } elseif ( $action === 'unlink_url' && ! empty( $_POST['url'] ) ) {
+                $target_url = esc_url_raw( wp_unslash( $_POST['url'] ) );
+                $batch      = wp_generate_uuid4();
+                $posts      = get_posts( array( 'post_type' => array( 'post', 'page' ), 'post_status' => 'publish', 'posts_per_page' => 500 ) );
+                $hits       = 0;
+                foreach ( $posts as $p ) {
+                    $res = Link_Vein_Html_Mutator::unlink_url( $p->post_content, $target_url );
+                    if ( $res['changed'] > 0 ) {
+                        Link_Vein_Engine::save_snapshot( $batch, $p->ID, 'unlink_broken', $p->post_content, 'Unlinked ' . $target_url );
+                        wp_update_post( array( 'ID' => $p->ID, 'post_content' => $res['html'] ) );
+                        Link_Vein_Engine::index_post( $p->ID, $res['html'] );
+                        $hits += $res['changed'];
+                    }
+                }
+                $notice = sprintf( __( 'Unlinked %d broken link(s) while preserving anchor text. Undo snapshot saved.', 'link-vein' ), $hits );
             } elseif ( $action === 'preview_url' ) {
                 $old_u   = isset( $_POST['old_url'] ) ? sanitize_text_field( wp_unslash( $_POST['old_url'] ) ) : '';
                 $new_u   = isset( $_POST['new_url'] ) ? sanitize_text_field( wp_unslash( $_POST['new_url'] ) ) : '';
@@ -226,9 +241,11 @@ class Link_Vein_Admin {
                                     <td><span class="lv-chip lv-chip-danger">HTTP <?php echo esc_html( (string) $b['http_status'] ); ?></span></td>
                                     <td><?php echo esc_html( $b['url'] ); ?></td>
                                     <td>
-                                        <form method="post">
+                                        <form method="post" style="display:flex;gap:6px;">
                                             <?php wp_nonce_field( 'lv_admin_action' ); ?>
                                             <input type="hidden" name="url_hash" value="<?php echo esc_attr( $b['url_hash'] ); ?>">
+                                            <input type="hidden" name="url" value="<?php echo esc_attr( $b['url'] ); ?>">
+                                            <button class="lv-btn lv-btn-outline lv-btn-sm" name="lv_action" value="unlink_url"><?php esc_html_e( 'Unlink', 'link-vein' ); ?></button>
                                             <button class="lv-btn lv-btn-outline lv-btn-sm" name="lv_action" value="ignore_url"><?php esc_html_e( 'Ignore', 'link-vein' ); ?></button>
                                         </form>
                                     </td>
