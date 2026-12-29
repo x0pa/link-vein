@@ -1,0 +1,35 @@
+namespace openlinks
+
+@derive(Copy)
+priv enum Msg {
+    Act
+}
+
+priv struct Model {
+    theme: poraui.theme.Theme
+    on: bool = false
+}
+
+priv fn draw(s: Model, mut v: ui.View<Msg>) {
+    let t = s.theme
+    poraui.page(mut v, "page", t) { mut v =>
+        v.col("sample", ui.Box { w: .Fixed(360.0), gap: 12.0, align: .Center }) { mut v =>
+            poraui.heading(mut v, "title", "OpenLinks", t, .H2)
+            poraui.button(mut v, "save", if s.on { "Indexed" } else { "Run Index" }, t, poraui.Button { icon: .Some(.Check) }, Msg.Act)
+        }
+    }
+}
+
+priv fn on(mut s: Model, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+    match msg {
+        .Act => s.on = !s.on
+    }
+}
+
+/// Entry point for OpenLinks desktop workbench.
+pub fn main() -> u8 {
+    provide { ui.WindowHost } {
+        let model = Model { theme: poraui.theme.Theme.skin(.Dark, .Default) }
+        ui.app.run("OpenLinks", 1280.0, 820.0, move model, draw, on)
+    }
+}

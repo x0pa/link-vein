@@ -1,0 +1,10 @@
+# Build artifacts & Blood store
+/target/
+/openlinks
+/openlinks-app
+*.png
+!docs/*.png
+.blood/
+blood-store/
+*.log
+.DS_Store
