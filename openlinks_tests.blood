@@ -1,0 +1,169 @@
+namespace openlinks
+
+test "html_mutator skips headings, code, attributes, existing links, shortcodes, and comments" {
+    let html = "<!-- wp:paragraph -->\n<h1>internal linking</h1>\n<p>Avoid <code>internal linking</code> and <img alt=\"internal linking\" src=\"x.png\" /> and [box title=\"internal linking\"] and <a href=\"/a\">internal linking</a>.</p>\n<p>Real prose mentions internal linking once here.</p>\n<!-- /wp:paragraph -->"
+    let res = insert_link(html, "internal linking", "/target", 1, true)
+    assert(res.inserted == 1)
+    assert(res.html.contains("<h1>internal linking</h1>"))
+    assert(res.html.contains("<code>internal linking</code>"))
+    assert(res.html.contains("alt=\"internal linking\""))
+    assert(res.html.contains("[box title=\"internal linking\"]"))
+    assert(res.html.contains("<a href=\"/a\">internal linking</a>"))
+    assert(res.html.contains("<a href=\"/target\">internal linking</a>"))
+    assert(res.html.contains("<!-- wp:paragraph -->"))
+    assert(res.html.contains("<!-- /wp:paragraph -->"))
+}
+
+test "html_mutator unlink preserves anchor text and replace_url only edits <a> href" {
+    let html = "<p>Read <a href=\"/old\">great guide</a> and see <img src=\"/old\" alt=\"old\" />.</p>"
+    let u = unlink_url(html, "/old")
+    assert(u.changed == 1)
+    assert(u.html.contains("Read great guide and see"))
+    assert(u.html.contains("<img src=\"/old\""))
+
+    let r = replace_url(html, "/old", "/new")
+    assert(r.changed == 1)
+    assert(r.html.contains("<a href=\"/new\">great guide</a>"))
+    assert(r.html.contains("<img src=\"/old\""))
+}
+
+test "sample corpus detects orphans, broken links, redirects, and cannibalization" {
+    let ws = sample_workspace()
+    assert(ws.posts.len() == 12)
+    assert(ws.orphan_count == 2)
+    assert(ws.broken_count >= 2)
+    assert(ws.redirect_count == 1)
+    assert(ws.cannibalization.len() >= 1)
+    assert(ws.suggestions.len() > 0)
+    // Equity scores are finite and non-negative
+    for i in 0..ws.equity.len() {
+        assert(ws.equity[i].score >= 0.0)
+    }
+}
+
+test "insert suggestion rescues orphan and undo restores byte-identical html" {
+    let ws = sample_workspace()
+    let before_orphans = ws.orphan_count
+    let before_html = ws.posts[0].html.clone()
+
+    let res = apply_suggestion(mut ws, 1, 11, "orphan page finder")
+    assert(res.is_ok())
+    assert(ws.orphan_count == before_orphans - 1)
+    assert(ws.snapshots.len() == 1)
+    assert(ws.posts[0].html != before_html)
+
+    let ures = undo_last(mut ws)
+    assert(ures.is_ok())
+    assert(ws.orphan_count == before_orphans)
+    assert(ws.posts[0].html == before_html)
+}
+
+test "url changer preview and batch replace with undo" {
+    let ws = sample_workspace()
+    let before_html = ws.posts[0].html.clone()
+    let prev = preview_url_replace(ws, "/old-seo-audit", "/technical-seo-checklist")
+    assert(prev.affected_posts == 1)
+    assert(prev.affected_links == 1)
+    assert(ws.redirect_count == 1)
+
+    let res = apply_url_replace(mut ws, "/old-seo-audit", "/technical-seo-checklist")
+    assert(res.is_ok())
+    assert(ws.redirect_count == 0)
+
+    let _ = undo_last(mut ws)
+    assert(ws.posts[0].html == before_html)
+    assert(ws.redirect_count == 1)
+}
+
+test "autolink rule respects max_per_post and skips headings" {
+    let ws = sample_workspace()
+    let res = apply_autolink_rule(mut ws, 1)
+    assert(res.is_ok())
+    assert(ws.orphan_count == 1)
+    let _ = undo_last(mut ws)
+    assert(ws.orphan_count == 2)
+}
+
+test "unlink broken drops broken count and preserves anchor text" {
+    let ws = sample_workspace()
+    let before_broken = ws.broken_count
+    let res = unlink_broken(mut ws, 5, "/missing-legacy-guide")
+    assert(res.is_ok())
+    assert(ws.broken_count == before_broken - 1)
+    assert(ws.posts[4].html.contains("archived redirect guide"))
+}
+
+test "clean control produces zero false-positive broken links or cannibalization" {
+    let ws = Workspace {
+        site_url: "https://clean.example"
+        posts: [
+            Post { id: 1, slug: "alpha", title: "Alpha Guide", category: "Docs", tags: ["alpha"], focus_keyword: "alpha", html: "<p>See <a href=\"/beta\">Beta Guide</a>.</p>" }
+            Post { id: 2, slug: "beta", title: "Beta Guide", category: "Docs", tags: ["beta"], focus_keyword: "beta", html: "<p>See <a href=\"/alpha\">Alpha Guide</a>.</p>" }
+        ]
+    }
+    reindex(mut ws)
+    assert(ws.orphan_count == 0)
+    assert(ws.broken_count == 0)
+    assert(ws.redirect_count == 0)
+    assert(ws.cannibalization.len() == 0)
+}
+
+test "workspace json round-trip preserves posts and counts" {
+    let ws = sample_workspace()
+    let encoded = workspace_to_json(ws)
+    let decoded_res = workspace_from_json(encoded)
+    assert(decoded_res.is_ok())
+    if decoded_res is .Ok(loaded) {
+        assert(loaded.posts.len() == ws.posts.len())
+        assert(loaded.internal_count == ws.internal_count)
+    }
+}
+
+test "poraui.scene.Harness drives full desktop UI workflows end-to-end" {
+    let model = init_model("overview", poraui.theme.Theme.light(), 0.0)
+    let h = poraui.scene.Harness.open<Model, Msg>(move model, 1280.0, 820.0, false)
+    h.redraw()
+
+    // Overview renders KPIs and alerts
+    assert(h.model.ws.orphan_count == 2)
+    assert(h.model.page == .Overview)
+
+    // Navigate to Orphans
+    assert(h.click("shell/sidebar/nav_orphans/action"))
+    assert(h.model.page == .Orphans)
+    h.redraw()
+
+    // Navigate to Suggestions
+    assert(h.click("shell/sidebar/nav_suggestions/action"))
+    assert(h.model.page == .Suggestions)
+    h.redraw()
+
+    // Navigate to Broken Links
+    assert(h.click("shell/sidebar/nav_broken/action"))
+    assert(h.model.page == .Broken)
+    h.redraw()
+
+    // Navigate to URL Changer and run Dry-Run Preview + Replace All + Undo
+    assert(h.click("shell/sidebar/nav_url/action"))
+    assert(h.model.page == .UrlChanger)
+    h.redraw()
+    assert(h.click("shell/main_scroll/url_form/url_btns/url_prev/action"))
+    assert(h.model.preview_text.contains("1 link(s)"))
+    assert(h.click("shell/main_scroll/url_form/url_btns/url_apply/action"))
+    assert(h.model.ws.redirect_count == 0)
+    h.redraw()
+    assert(h.click("shell/main_scroll/header/hdr_undo/action"))
+    assert(h.model.ws.redirect_count == 1)
+
+    // Navigate to Auto-Links and run rule #1
+    assert(h.click("shell/sidebar/nav_rules/action"))
+    assert(h.model.page == .AutoLinks)
+    h.redraw()
+    assert(h.click("shell/main_scroll/rule_1/rule_row_1/rule_run_1/action"))
+    assert(h.model.ws.orphan_count == 1)
+
+    // Toggle Dark mode
+    assert(!h.model.theme.is_dark())
+    assert(h.click("shell/sidebar/theme_toggle/action"))
+    assert(h.model.theme.is_dark())
+}

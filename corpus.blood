@@ -1,0 +1,216 @@
+namespace openlinks
+
+/// Build the rich deterministic 12-article publisher/SEO sample corpus.
+/// Includes: 2 orphan pages, 2 broken internal links, 1 redirect chain, 1 external 404,
+/// 1 cannibalized anchor phrase, Gutenberg comments, shortcodes, headings, code, and img alt tags.
+pub fn sample_workspace() -> Workspace {
+    let posts: Vec<Post> = [
+        Post {
+            id: 1
+            slug: "internal-linking-guide"
+            title: "Complete Internal Linking Guide"
+            category: "SEO"
+            tags: ["internal linking", "link equity", "site structure"]
+            focus_keyword: "internal linking"
+            html: "<!-- wp:paragraph -->\n<h1>Complete Internal Linking Guide</h1>\n<p>Strong <a href=\"/technical-seo-checklist\">technical SEO checklist</a> foundations make every crawl faster. Use an anchor text strategy that helps readers jump straight to your <a href=\"/content-silos\">content silos</a> blueprint.</p>\n<p>When auditing pages, pair a proper orphan page finder with a reliable <a href=\"/broken-link-recovery\">broken link recovery</a> workflow. Always watch for <a href=\"/old-seo-audit\">legacy audit tips</a> that still point to old slugs.</p>\n<p>Avoid stuffing <code>internal linking</code> inside attributes like <img src=\"graph.png\" alt=\"internal linking chart\" /> or inside [gallery title=\"internal linking\"].</p>\n<!-- /wp:paragraph -->"
+        }
+        Post {
+            id: 2
+            slug: "technical-seo-checklist"
+            title: "Technical SEO Checklist"
+            category: "SEO"
+            tags: ["technical seo", "crawl budget", "core web vitals"]
+            focus_keyword: "technical SEO"
+            html: "<h1>Technical SEO Checklist</h1>\n<p>Every publisher should monitor crawl budget and fix redirect chains before Google wastes time on dead URLs. Start with <a href=\"/internal-linking-guide\">internal linking</a> and review <a href=\"/xml-sitemaps\">XML sitemaps</a> alongside <a href=\"/schema-markup\">schema markup</a>.</p>\n<p>A fast site also needs a careful <a href=\"/core-web-vitals\">Core Web Vitals</a> audit and clear <a href=\"/canonical-tags\">canonical tags</a> across paginated archives.</p>\n<p>Reference external specs at <a href=\"https://example.org/dead-spec-page\">broken external spec</a> when validating crawl headers.</p>"
+        }
+        Post {
+            id: 3
+            slug: "content-silos"
+            title: "Content Silos Blueprint"
+            category: "Strategy"
+            tags: ["content silos", "topical authority", "pillar pages"]
+            focus_keyword: "content silos"
+            html: "<p>Organizing articles into topical clusters builds topical authority over time. Link every supporting post back to your <a href=\"/internal-linking-guide\">internal linking guide</a> and verify your <a href=\"/keyword-research\">keyword research</a> map before publishing.</p>\n<p>Readers looking for deeper structure often enjoy our <a href=\"/topic-cluster-guide\">content strategy guide</a> and our <a href=\"/technical-seo-checklist\">site audit</a> primer.</p>"
+        }
+        Post {
+            id: 4
+            slug: "keyword-research"
+            title: "Keyword Research Workflow"
+            category: "Strategy"
+            tags: ["keyword research", "search intent", "long tail"]
+            focus_keyword: "keyword research"
+            html: "<p>Good keyword research uncovers low-competition topics your competitors miss. Connect each pillar to <a href=\"/content-silos\">content silos</a> and measure <a href=\"/gsc-reporting\">Search Console reporting</a> every month.</p>\n<p>Before drafting, check whether an existing guide already covers <a href=\"/internal-linking-guide\">site audit</a> concepts so you avoid competing posts.</p>"
+        }
+        Post {
+            id: 5
+            slug: "broken-link-recovery"
+            title: "Broken Link Recovery"
+            category: "Maintenance"
+            tags: ["broken links", "404 errors", "redirects"]
+            focus_keyword: "broken links"
+            html: "<p>Unchecked 404 errors leak link equity and frustrate visitors. Audit your <a href=\"/missing-legacy-guide\">archived redirect guide</a> and replace dead internal links with live resources from the <a href=\"/technical-seo-checklist\">technical SEO checklist</a>.</p>\n<p>Also review <a href=\"/canonical-tags\">canonical tags</a> so moved pages consolidate signals properly.</p>"
+        }
+        Post {
+            id: 6
+            slug: "xml-sitemaps"
+            title: "XML Sitemaps Best Practices"
+            category: "SEO"
+            tags: ["xml sitemaps", "indexing", "robots.txt"]
+            focus_keyword: "XML sitemaps"
+            html: "<p>Keep XML sitemaps clean by excluding redirected or 404 pages. Pair them with strong <a href=\"/internal-linking-guide\">internal linking</a> and validate <a href=\"/canonical-tags\">canonical tags</a> after every migration.</p>\n<p>For larger sites, segment sitemaps by post type to track <a href=\"/gsc-reporting\">Search Console reporting</a> cleanly.</p>"
+        }
+        Post {
+            id: 7
+            slug: "core-web-vitals"
+            title: "Core Web Vitals for Publishers"
+            category: "Performance"
+            tags: ["core web vitals", "lcp", "cls", "inp"]
+            focus_keyword: "Core Web Vitals"
+            html: "<p>Fast rendering keeps readers engaged and reduces bounce rates. Combine image optimization with our <a href=\"/technical-seo-checklist\">technical SEO checklist</a> and verify ad layouts don't hurt LCP or CLS.</p>\n<p>During migrations, test every template alongside <a href=\"/schema-markup\">schema markup</a> validation.</p>"
+        }
+        Post {
+            id: 8
+            slug: "canonical-tags"
+            title: "Canonical Tags Explained"
+            category: "SEO"
+            tags: ["canonical tags", "duplicate content", "indexing"]
+            focus_keyword: "canonical tags"
+            html: "<p>Duplicate URLs split authority across variants. Point parameter pages cleanly using canonical tags and reinforce them with consistent <a href=\"/xml-sitemaps\">XML sitemaps</a> and <a href=\"/internal-linking-guide\">internal linking</a>.</p>"
+        }
+        Post {
+            id: 9
+            slug: "schema-markup"
+            title: "Schema Markup Starter Guide"
+            category: "SEO"
+            tags: ["schema markup", "structured data", "rich results"]
+            focus_keyword: "schema markup"
+            html: "<p>Structured data helps search engines understand articles, FAQs, and breadcrumbs. Pair schema markup with <a href=\"/core-web-vitals\">Core Web Vitals</a> improvements and check <a href=\"/gsc-reporting\">Search Console reporting</a> for enhancement warnings.</p>"
+        }
+        Post {
+            id: 10
+            slug: "gsc-reporting"
+            title: "Search Console Reporting"
+            category: "Analytics"
+            tags: ["search console", "impressions", "ctr"]
+            focus_keyword: "Search Console reporting"
+            html: "<p>Review Search Console reporting weekly to spot rising queries with low CTR. Updating <a href=\"/keyword-research\">keyword research</a> targets and strengthening <a href=\"/internal-linking-guide\">internal linking</a> lifts impressions quickly.</p>"
+        }
+        // Intentional Orphan #1: zero inbound internal links, strong match for "orphan page finder" & "anchor text strategy"
+        Post {
+            id: 11
+            slug: "orphan-page-finder"
+            title: "Orphan Page Finder Playbook"
+            category: "SEO"
+            tags: ["orphan page finder", "orphan pages", "crawlability"]
+            focus_keyword: "orphan page finder"
+            html: "<p>An orphan page finder reveals published posts with zero inbound internal links. Without internal paths, search bots struggle to discover and prioritize these pages.</p>\n<p>Pair discovery with a disciplined <a href=\"/internal-linking-guide\">internal linking guide</a> to pass authority from top-performing pillars.</p>"
+        }
+        // Intentional Orphan #2: zero inbound internal links, strong match for "anchor text strategy"
+        Post {
+            id: 12
+            slug: "anchor-text-strategy"
+            title: "Anchor Text Strategy"
+            category: "Strategy"
+            tags: ["anchor text strategy", "exact match", "cannibalization"]
+            focus_keyword: "anchor text strategy"
+            html: "<p>A balanced anchor text strategy avoids repeating identical keywords across unrelated URLs. Descriptive phrases help both readers and search engines interpret each link's destination.</p>\n<p>Audit your anchor distribution alongside <a href=\"/content-silos\">content silos</a> to eliminate cannibalization.</p>"
+        }
+    ]
+
+    let statuses: Vec<UrlStatus> = [
+        UrlStatus { url: "/old-seo-audit", status_code: 301, final_url: "/technical-seo-checklist", redirect_hops: 2, ignored: false }
+        UrlStatus { url: "https://example.org/dead-spec-page", status_code: 404, final_url: "", redirect_hops: 0, ignored: false }
+    ]
+
+    let rules: Vec<AutoLinkRule> = [
+        AutoLinkRule {
+            id: 1
+            keyword: "orphan page finder"
+            target_id: 11
+            target_url: "/orphan-page-finder"
+            max_per_post: 1
+            skip_headings: true
+            enabled: true
+            exclude_slug: ""
+        }
+        AutoLinkRule {
+            id: 2
+            keyword: "anchor text strategy"
+            target_id: 12
+            target_url: "/anchor-text-strategy"
+            max_per_post: 1
+            skip_headings: true
+            enabled: true
+            exclude_slug: ""
+        }
+    ]
+
+    let ws = Workspace {
+        site_url: "https://example.com"
+        posts: move posts
+        url_statuses: move statuses
+        rules: move rules
+        next_rule_id: 3
+    }
+    reindex(mut ws)
+    ws
+}
+
+@derive(std.Json)
+priv struct SavedPost {
+    pub id: u64
+    pub slug: str
+    pub title: str
+    pub category: str
+    pub focus_keyword: str
+    pub html: str
+    pub published: bool
+}
+
+@derive(std.Json)
+priv struct SavedWorkspace {
+    pub site_url: str
+    pub posts: Vec<SavedPost>
+}
+
+/// Serialize workspace posts to JSON for local disk persistence.
+pub fn workspace_to_json(ws: Workspace) -> str {
+    let sp: Vec<SavedPost> = []
+    for i in 0..ws.posts.len() {
+        let p = ws.posts[i]
+        sp.push(SavedPost {
+            id: p.id
+            slug: p.slug.clone()
+            title: p.title.clone()
+            category: p.category.clone()
+            focus_keyword: p.focus_keyword.clone()
+            html: p.html.clone()
+            published: p.published
+        })
+    }
+    std.json.encode(SavedWorkspace { site_url: ws.site_url.clone(), posts: move sp })
+}
+
+/// Load saved posts JSON back into a fresh indexed Workspace.
+pub fn workspace_from_json(json_str: str) -> Result<Workspace, str> {
+    let decoded = std.json.decode<SavedWorkspace>(json_str) catch {
+        std.json.Bad { .. } => return .Err("Invalid workspace JSON file.")
+    }
+    let posts: Vec<Post> = []
+    for i in 0..decoded.posts.len() {
+        let sp = decoded.posts[i]
+        posts.push(Post {
+            id: sp.id
+            slug: sp.slug.clone()
+            title: sp.title.clone()
+            category: sp.category.clone()
+            tags: []
+            focus_keyword: sp.focus_keyword.clone()
+            html: sp.html.clone()
+            published: sp.published
+        })
+    }
+    let ws = Workspace { site_url: decoded.site_url.clone(), posts: move posts }
+    reindex(mut ws)
+    .Ok(move ws)
+}

@@ -1,0 +1,575 @@
+namespace openlinks
+
+priv fn is_stopword(w: str) -> bool {
+    w == "the" || w == "and" || w == "for" || w == "that" || w == "this" || w == "with" ||
+    w == "from" || w == "your" || w == "are" || w == "have" || w == "will" || w == "into" ||
+    w == "more" || w == "when" || w == "what" || w == "which" || w == "their" || w == "there" ||
+    w == "about" || w == "then" || w == "than" || w == "them" || w == "they" || w == "been" ||
+    w == "were" || w == "some" || w == "each" || w == "only" || w == "also" || w == "most" ||
+    w == "does" || w == "over" || w == "like" || w == "just" || w == "make" || w == "using" ||
+    w == "used" || w == "can" || w == "not" || w == "but" || w == "all" || w == "any" || w == "you"
+}
+
+/// Tokenize text into lowercase content terms (len >= 3, stopwords stripped).
+pub fn tokenize(text: str) -> Vec<str> {
+    let tokens: Vec<str> = []
+    let low = ascii_lower(text)
+    let buf = std.bytes.Bytes.new()
+    for i in 0..low.len() {
+        let b = low.byte(i)
+        if (b >= 'a' && b <= 'z') || (b >= '0' && b <= '9') {
+            buf.push_byte(b)
+        } else if !buf.is_empty() {
+            let w = buf.to_str() catch { Malformed => "" }
+            if w.len() >= 3 && !is_stopword(w) {
+                tokens.push(move w)
+            }
+            buf.clear()
+        }
+    }
+    if !buf.is_empty() {
+        let w = buf.to_str() catch { Malformed => "" }
+        if w.len() >= 3 && !is_stopword(w) {
+            tokens.push(move w)
+        }
+    }
+    tokens
+}
+
+priv fn find_post_index(posts: [Post], id: u64) -> Option<u64> {
+    for i in 0..posts.len() {
+        if posts[i].id == id {
+            return .Some(i)
+        }
+    }
+    .None
+}
+
+priv fn find_post_by_slug(posts: [Post], slug: str) -> Option<u64> {
+    for i in 0..posts.len() {
+        let p_path = if posts[i].slug.starts_with("/") { posts[i].slug.clone() } else { "/${posts[i].slug}" }
+        if p_path == slug {
+            return .Some(posts[i].id)
+        }
+    }
+    .None
+}
+
+priv fn lookup_url_status(statuses: [UrlStatus], url: str) -> Option<view UrlStatus> {
+    for i in 0..statuses.len() {
+        if statuses[i].url == url {
+            return .Some(statuses[i])
+        }
+    }
+    .None
+}
+
+/// Full local re-index: extracts edges, resolves internal links, flags broken/redirects, computes orphans, PageRank equity, cannibalization, and suggestions.
+pub fn reindex(mut ws: Workspace) {
+    let edges: Vec<LinkEdge> = []
+    let next_id: u64 = 1
+    let internal_count: u64 = 0
+    let external_count: u64 = 0
+    let broken_count: u64 = 0
+    let redirect_count: u64 = 0
+
+    let n = ws.posts.len()
+    let inbound: Vec<u64> = Vec.filled<u64>(n, 0)
+    let outbound: Vec<u64> = Vec.filled<u64>(n, 0)
+
+    for pi in 0..n {
+        let post = ws.posts[pi]
+        let raw_links = extract_links(post.html)
+        for li in 0..raw_links.len() {
+            let rl = raw_links[li]
+            let norm_opt = normalize_internal_url(rl.url, ws.site_url)
+            let is_internal = norm_opt.is_some()
+            let target_id: Option<u64> = .None
+            let status_code: u16 = 200
+            let redirect_url = ""
+            let redirect_hops: u8 = 0
+            let health: LinkHealth = .Ok
+
+            if norm_opt is .Some(path) {
+                internal_count += 1
+                if lookup_url_status(ws.url_statuses.view_of(), path) is .Some(st) {
+                    status_code = st.status_code
+                    redirect_url = st.final_url.clone()
+                    redirect_hops = st.redirect_hops
+                    if st.ignored {
+                        health = .Ignored
+                    } else if st.status_code >= 400 || st.status_code == 0 {
+                        health = .Broken
+                    } else if st.status_code >= 300 {
+                        health = .Redirect
+                    }
+                }
+                if find_post_by_slug(ws.posts.view_of(), path) is .Some(tid) {
+                    target_id = .Some(tid)
+                    if health != .Ignored {
+                        if tid != post.id {
+                            if find_post_index(ws.posts.view_of(), tid) is .Some(tidx) {
+                                inbound[tidx] += 1
+                            }
+                            outbound[pi] += 1
+                        }
+                    }
+                } else {
+                    if health == .Ok {
+                        status_code = 404
+                        health = .Broken
+                    }
+                }
+            } else {
+                external_count += 1
+                if lookup_url_status(ws.url_statuses.view_of(), rl.url) is .Some(st) {
+                    status_code = st.status_code
+                    redirect_url = st.final_url.clone()
+                    redirect_hops = st.redirect_hops
+                    if st.ignored {
+                        health = .Ignored
+                    } else if st.status_code >= 400 || st.status_code == 0 {
+                        health = .Broken
+                    } else if st.status_code >= 300 {
+                        health = .Redirect
+                    }
+                }
+            }
+
+            if health == .Broken { broken_count += 1 }
+            if health == .Redirect { redirect_count += 1 }
+
+            edges.push(LinkEdge {
+                id: next_id
+                source_id: post.id
+                target_id
+                url: rl.url.clone()
+                anchor: rl.anchor.clone()
+                is_internal
+                is_nofollow: rl.is_nofollow
+                origin: .Manual
+                status_code
+                redirect_url: move redirect_url
+                redirect_hops
+                health
+            })
+            next_id += 1
+        }
+    }
+
+    let orphan_count: u64 = 0
+    for pi in 0..n {
+        if ws.posts[pi].published && inbound[pi] == 0 {
+            orphan_count += 1
+        }
+    }
+
+    // PageRank-style iterative Link Equity (20 iterations, damping = 0.85)
+    let scores: Vec<f64> = Vec.filled<f64>(n, if n > 0 { 1.0 / n.to_f64() } else { 0.0 })
+    if n > 0 {
+        let nf = n.to_f64()
+        let base = 0.15 / nf
+        for _iter in 0..20 {
+            let next_scores: Vec<f64> = Vec.filled<f64>(n, base)
+            for ei in 0..edges.len() {
+                let e = edges[ei]
+                if e.is_internal && !e.is_nofollow && e.health != .Broken {
+                    if e.target_id is .Some(tid) && tid != e.source_id {
+                        if find_post_index(ws.posts.view_of(), e.source_id) is .Some(si) {
+                            if find_post_index(ws.posts.view_of(), tid) is .Some(ti) {
+                                let out_deg = outbound[si]
+                                if out_deg > 0 {
+                                    next_scores[ti] += 0.85 * (scores[si] / out_deg.to_f64())
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            scores = move next_scores
+        }
+    }
+
+    let max_score: f64 = 0.0001
+    for pi in 0..n {
+        if scores[pi] > max_score { max_score = scores[pi] }
+    }
+    let equity: Vec<EquityItem> = []
+    for pi in 0..n {
+        let norm_score = (scores[pi] / max_score) * 100.0
+        equity.push(EquityItem {
+            post_id: ws.posts[pi].id
+            title: ws.posts[pi].title.clone()
+            slug: ws.posts[pi].slug.clone()
+            inbound: inbound[pi]
+            outbound: outbound[pi]
+            score: norm_score
+        })
+    }
+    equity.sort_by { a, b =>
+        if a.score > b.score { .Less } else if a.score < b.score { .Greater } else { .Equal }
+    }
+
+    // Anchor cannibalization: same lowercased anchor pointing to >= 2 distinct URLs
+    let anchor_urls: Map<str, Vec<str>> = Map.new()
+    let anchor_counts: Map<str, u64> = Map.new()
+    for ei in 0..edges.len() {
+        let e = edges[ei]
+        if e.is_internal && e.health != .Ignored {
+            let key = ascii_lower(e.anchor.trim())
+            if key.len() >= 3 {
+                let norm_u = normalize_internal_url(e.url, ws.site_url) ?? e.url.clone()
+                let urls: Vec<str> = match anchor_urls.get_cloned(key) {
+                    .Some(existing) => existing
+                    .None => []
+                }
+                if !urls.contains(norm_u) {
+                    urls.push(move norm_u)
+                }
+                anchor_urls.insert(key.clone(), move urls)
+                let cnt = (anchor_counts.get_cloned(key) ?? 0) + 1
+                anchor_counts.insert(move key, cnt)
+            }
+        }
+    }
+    let cannibal: Vec<CannibalItem> = []
+    anchor_urls.for_each { k, urls =>
+        if urls.len() >= 2 {
+            let cnt = anchor_counts.get_cloned(k) ?? urls.len()
+            cannibal.push(CannibalItem {
+                anchor: k.clone()
+                urls: urls.clone()
+                count: cnt
+            })
+        }
+    }
+    cannibal.sort_by { a, b =>
+        if a.count > b.count { .Less } else if a.count < b.count { .Greater } else { .Equal }
+    }
+
+    ws.edges = move edges
+    ws.equity = move equity
+    ws.cannibalization = move cannibal
+    ws.internal_count = internal_count
+    ws.external_count = external_count
+    ws.orphan_count = orphan_count
+    ws.broken_count = broken_count
+    ws.redirect_count = redirect_count
+    ws.suggestions = compute_suggestions(ws)
+    ws.next_data_rev += 1
+}
+
+priv fn already_links(edges: [LinkEdge], source_id: u64, target_id: u64) -> bool {
+    for i in 0..edges.len() {
+        if edges[i].source_id == source_id {
+            if edges[i].target_id is .Some(tid) && tid == target_id {
+                return true
+            }
+        }
+    }
+    false
+}
+
+priv fn term_overlap_score(src_tokens: [str], tgt_tokens: [str]) -> f64 {
+    let seen: Set<str> = Set.new()
+    for i in 0..src_tokens.len() {
+        let _ = seen.insert(src_tokens[i].clone())
+    }
+    let hits: u64 = 0
+    let tgt_seen: Set<str> = Set.new()
+    for j in 0..tgt_tokens.len() {
+        let tok = tgt_tokens[j]
+        if tgt_seen.insert(tok.clone()) && seen.contains(tok) {
+            hits += 1
+        }
+    }
+    if hits == 0 { return 0.0 }
+    let denom = (tgt_seen.len().to_f64() + 4.0)
+    (hits.to_f64() / denom) * 40.0
+}
+
+priv fn candidate_phrases(target: Post) -> Vec<str> {
+    let out: Vec<str> = []
+    if !target.focus_keyword.trim().is_empty() {
+        out.push(target.focus_keyword.trim())
+    }
+    let short_title = target.title.trim()
+    if !short_title.is_empty() && !out.contains(short_title) {
+        out.push(move short_title)
+    }
+    for i in 0..target.tags.len() {
+        let tg = target.tags[i].trim()
+        if tg.len() >= 4 && !out.contains(tg) {
+            out.push(move tg)
+        }
+    }
+    out
+}
+
+/// Generate ranked local link suggestions using BM25/term-overlap + title/tag/focus-keyword boosts.
+pub fn compute_suggestions(ws: Workspace) -> Vec<Suggestion> {
+    let out: Vec<Suggestion> = []
+    let n = ws.posts.len()
+    let doc_tokens: Vec<Vec<str>> = []
+    for i in 0..n {
+        let p = ws.posts[i]
+        let combined = "${p.title} ${p.focus_keyword} ${p.category} ${strip_tags_and_shortcodes(p.html)}"
+        doc_tokens.push(tokenize(combined))
+    }
+
+    let sid: u64 = 1
+    for si in 0..n {
+        let src = ws.posts[si]
+        for ti in 0..n {
+            if si == ti { continue }
+            let tgt = ws.posts[ti]
+            if !tgt.published || already_links(ws.edges.view_of(), src.id, tgt.id) {
+                continue
+            }
+            let base = term_overlap_score(doc_tokens[si].view_of(), doc_tokens[ti].view_of())
+            if src.category == tgt.category && !src.category.is_empty() {
+                base += 8.0
+            }
+            let phrases = candidate_phrases(tgt)
+            for pi in 0..phrases.len() {
+                let ph = phrases[pi]
+                if find_safe_phrase(src.html, ph, true) is .Some(ctx) {
+                    let boost = if pi == 0 { 35.0 } else { 18.0 }
+                    let score = base + boost
+                    if score > 100.0 { score = 100.0 }
+                    let tgt_url = if tgt.slug.starts_with("/") { tgt.slug.clone() } else { "/${tgt.slug}" }
+                    out.push(Suggestion {
+                        id: sid
+                        source_id: src.id
+                        source_title: src.title.clone()
+                        target_id: tgt.id
+                        target_title: tgt.title.clone()
+                        target_url: move tgt_url
+                        anchor: ph.clone()
+                        context: move ctx
+                        score
+                    })
+                    sid += 1
+                    break
+                }
+            }
+        }
+    }
+
+    out.sort_by { a, b =>
+        if a.score > b.score { .Less } else if a.score < b.score { .Greater } else { .Equal }
+    }
+    out
+}
+
+priv fn push_snapshot(mut ws: Workspace, action: str, summary: str, move entries: Vec<SnapshotEntry>) {
+    let id = ws.next_snapshot_id
+    ws.next_snapshot_id += 1
+    ws.snapshots.push(Snapshot {
+        id
+        action: action.clone()
+        summary: summary.clone()
+        entries: move entries
+    })
+}
+
+/// Apply one link suggestion safely with an automatic undo snapshot.
+pub fn apply_suggestion(mut ws: Workspace, source_id: u64, target_id: u64, anchor: str) -> Result<str, str> {
+    if source_id == target_id {
+        return .Err("Cannot link a post to itself.")
+    }
+    if anchor.trim().is_empty() {
+        return .Err("Anchor text cannot be empty.")
+    }
+    let si_opt = find_post_index(ws.posts.view_of(), source_id)
+    let ti_opt = find_post_index(ws.posts.view_of(), target_id)
+    let (.Some(si), .Some(ti)) = (si_opt, ti_opt) else {
+        return .Err("Source or target post not found.")
+    }
+    let target_slug = ws.posts[ti].slug.clone()
+    let target_url = if target_slug.starts_with("/") { target_slug } else { "/${target_slug}" }
+    let prev = ws.posts[si].html.clone()
+    let res = insert_link(prev, anchor, target_url, 1, true)
+    if res.inserted == 0 {
+        return .Err("No safe match found for \"${anchor}\" outside headings, links, code, or shortcodes.")
+    }
+    let src_title = ws.posts[si].title.clone()
+    let tgt_title = ws.posts[ti].title.clone()
+    push_snapshot(mut ws, "insert_link", "Linked \"${src_title}\" → \"${tgt_title}\"", [SnapshotEntry { post_id: source_id, previous_html: move prev }])
+    ws.posts[si].html = move res.html
+    reindex(mut ws)
+    .Ok("Inserted link \"${anchor}\" → ${target_url}.")
+}
+
+/// Remove a broken <a> tag in `source_id` while keeping the anchor text intact.
+pub fn unlink_broken(mut ws: Workspace, source_id: u64, url: str) -> Result<str, str> {
+    let .Some(si) = find_post_index(ws.posts.view_of(), source_id) else {
+        return .Err("Post not found.")
+    }
+    let prev = ws.posts[si].html.clone()
+    let res = unlink_url(prev, url)
+    if res.changed == 0 {
+        return .Err("Link URL not found in post HTML.")
+    }
+    let title = ws.posts[si].title.clone()
+    push_snapshot(mut ws, "unlink_broken", "Unlinked broken URL in \"${title}\"", [SnapshotEntry { post_id: source_id, previous_html: move prev }])
+    ws.posts[si].html = move res.html
+    reindex(mut ws)
+    .Ok("Unlinked ${res.changed} broken link(s) while keeping anchor text.")
+}
+
+/// Mark a URL as ignored in broken link reporting.
+pub fn ignore_url(mut ws: Workspace, url: str) {
+    let found = false
+    for i in 0..ws.url_statuses.len() {
+        if ws.url_statuses[i].url == url {
+            ws.url_statuses[i].ignored = true
+            found = true
+            break
+        }
+    }
+    if !found {
+        ws.url_statuses.push(UrlStatus { url: url.clone(), status_code: 404, ignored: true })
+    }
+    reindex(mut ws)
+}
+
+/// Dry-run preview for bulk URL replacement.
+pub fn preview_url_replace(ws: Workspace, old_url: str, new_url: str) -> UrlReplacePreview {
+    let old_u = old_url.trim()
+    let new_u = new_url.trim()
+    let posts_hit: u64 = 0
+    let links_hit: u64 = 0
+    if !old_u.is_empty() && !new_u.is_empty() && old_u != new_u {
+        for i in 0..ws.posts.len() {
+            let res = replace_url(ws.posts[i].html, old_u, new_u)
+            if res.changed > 0 {
+                posts_hit += 1
+                links_hit += res.changed
+            }
+        }
+    }
+    UrlReplacePreview {
+        old_url: move old_u
+        new_url: move new_u
+        affected_posts: posts_hit
+        affected_links: links_hit
+    }
+}
+
+/// Apply bulk URL replacement across all posts with a single batch undo snapshot.
+pub fn apply_url_replace(mut ws: Workspace, old_url: str, new_url: str) -> Result<str, str> {
+    let old_u = old_url.trim()
+    let new_u = new_url.trim()
+    if old_u.is_empty() || new_u.is_empty() {
+        return .Err("Enter both an old URL and a new URL.")
+    }
+    if old_u == new_u {
+        return .Err("New URL must be different from the old URL.")
+    }
+    let entries: Vec<SnapshotEntry> = []
+    let new_htmls: Vec<(u64, str)> = []
+    let links_hit: u64 = 0
+    for i in 0..ws.posts.len() {
+        let res = replace_url(ws.posts[i].html, old_u, new_u)
+        if res.changed > 0 {
+            entries.push(SnapshotEntry { post_id: ws.posts[i].id, previous_html: ws.posts[i].html.clone() })
+            new_htmls.push((i, move res.html))
+            links_hit += res.changed
+        }
+    }
+    if links_hit == 0 {
+        return .Err("No matching links found for \"${old_u}\".")
+    }
+    push_snapshot(mut ws, "replace_url", "Replaced ${old_u} → ${new_u} (${links_hit} links)", move entries)
+    for j in 0..new_htmls.len() {
+        let (idx, h) = new_htmls[j]
+        ws.posts[idx].html = h.clone()
+    }
+    reindex(mut ws)
+    .Ok("Updated ${links_hit} link(s) across ${new_htmls.len()} post(s).")
+}
+
+/// Add a keyword-to-URL auto-linking rule.
+pub fn add_autolink_rule(mut ws: Workspace, keyword: str, target_id: u64, max_per_post: u64, skip_headings: bool, exclude_slug: str) -> Result<str, str> {
+    let kw = keyword.trim()
+    if kw.len() < 2 {
+        return .Err("Keyword must be at least 2 characters.")
+    }
+    let .Some(ti) = find_post_index(ws.posts.view_of(), target_id) else {
+        return .Err("Target post not found.")
+    }
+    let tslug = ws.posts[ti].slug.clone()
+    let turl = if tslug.starts_with("/") { tslug } else { "/${tslug}" }
+    let max_cap: u64 = if max_per_post == 0 { 1 } else { max_per_post }
+    let id = ws.next_rule_id
+    ws.next_rule_id += 1
+    ws.rules.push(AutoLinkRule {
+        id
+        keyword: kw.clone()
+        target_id
+        target_url: move turl
+        max_per_post: max_cap
+        skip_headings
+        enabled: true
+        exclude_slug: exclude_slug.trim()
+    })
+    ws.next_data_rev += 1
+    .Ok("Added auto-link rule for \"${kw}\".")
+}
+
+/// Run an enabled auto-link rule across eligible posts with a single batch undo snapshot.
+pub fn apply_autolink_rule(mut ws: Workspace, rule_id: u64) -> Result<str, str> {
+    let rule_idx: Option<u64> = .None
+    for i in 0..ws.rules.len() {
+        if ws.rules[i].id == rule_id {
+            rule_idx = .Some(i)
+            break
+        }
+    }
+    let .Some(ri) = rule_idx else {
+        return .Err("Auto-link rule not found.")
+    }
+    let rule = ws.rules[ri]
+    if !rule.enabled {
+        return .Err("Enable this rule before running it.")
+    }
+    let entries: Vec<SnapshotEntry> = []
+    let updates: Vec<(u64, str)> = []
+    let total_inserted: u64 = 0
+    for pi in 0..ws.posts.len() {
+        let p = ws.posts[pi]
+        if p.id == rule.target_id { continue }
+        if !rule.exclude_slug.is_empty() && p.slug == rule.exclude_slug { continue }
+        if already_links(ws.edges.view_of(), p.id, rule.target_id) { continue }
+        let res = insert_link(p.html, rule.keyword, rule.target_url, rule.max_per_post, rule.skip_headings)
+        if res.inserted > 0 {
+            entries.push(SnapshotEntry { post_id: p.id, previous_html: p.html.clone() })
+            updates.push((pi, move res.html))
+            total_inserted += res.inserted
+        }
+    }
+    if total_inserted == 0 {
+        return .Err("No new eligible occurrences of \"${rule.keyword}\" found.")
+    }
+    push_snapshot(mut ws, "autolink", "Auto-linked \"${rule.keyword}\" (${total_inserted} links)", move entries)
+    for j in 0..updates.len() {
+        let (idx, h) = updates[j]
+        ws.posts[idx].html = h.clone()
+    }
+    reindex(mut ws)
+    .Ok("Auto-linked \"${rule.keyword}\" in ${updates.len()} post(s) (${total_inserted} total links).")
+}
+
+/// Undo the most recent mutation snapshot, restoring exact byte-identical HTML.
+pub fn undo_last(mut ws: Workspace) -> Result<str, str> {
+    let snap = ws.snapshots.pop() catch { NotFound => return .Err("Nothing to undo.") }
+    for i in 0..snap.entries.len() {
+        let entry = snap.entries[i]
+        if find_post_index(ws.posts.view_of(), entry.post_id) is .Some(pi) {
+            ws.posts[pi].html = entry.previous_html.clone()
+        }
+    }
+    reindex(mut ws)
+    .Ok("Undid: ${snap.summary}")
+}
