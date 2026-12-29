@@ -51,11 +51,11 @@ Most WordPress internal linking plugins charge **$59–$399/yr** (plus AI credit
 │   ├── class-html-mutator.php    # Safe HTML extractor, inserter, unlinker, replacer
 │   ├── class-engine.php          # Indexer, orphans, BM25, PageRank, rules, undo
 │   └── class-admin.php           # Multi-tab wp-admin dashboard
-├── assets/
-│   └── admin.css                 # Scoped Gallery White + Crimson admin theme
-├── website/                      # Marketing landing page
-└── .github/workflows/            # Release packaging & Pages workflows
+└── assets/
+    └── admin.css                 # Scoped Gallery White + Crimson admin theme
 ```
+
+*Release zips (`link-vein-v<version>.zip`) package only these plugin files plus `LICENSE`.*
 
 ## Notes
 - Built to run cleanly inside WordPress (PHP 8.0+, WP 6.2+) with zero paid APIs or external dependencies.
