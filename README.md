@@ -1,7 +1,7 @@
 # Link Vein
 
 <p align="center">
-  <strong>100% free, local-first WordPress internal linking plugin.</strong><br>
+  <strong>Free internal linking plugin for WordPress.</strong><br>
   Orphan page finder · Local BM25 suggestions · Safe HTML mutator with byte-exact Undo · Broken links · URL changer · Auto-link rules · Link equity &amp; anchor cannibalization.
 </p>
 
@@ -18,7 +18,7 @@
 
 ## Why Link Vein?
 
-Most WordPress internal linking plugins charge **$59–$399/yr** (plus AI credits) for features that run **100% locally** with deterministic MySQL queries, BM25/term-overlap scoring, and HTML-aware parsing. Link Vein ships everything free under GPL-2.0-or-later with **zero external servers, zero subscriptions, and zero telemetry**.
+Most WordPress internal linking plugins charge **$59–$399/yr** (plus AI credits) for features that run straight on your WordPress database. Link Vein gives you the full toolkit free under GPL-2.0-or-later—no subscriptions, no API keys, no external services.
 
 ## Features
 
@@ -57,9 +57,9 @@ Most WordPress internal linking plugins charge **$59–$399/yr** (plus AI credit
 └── .github/workflows/            # Release packaging & Pages workflows
 ```
 
-## Honest Limits
-- Zero paid AI APIs or cloud phone-home: suggestions use deterministic local BM25/term-overlap + focus-keyword boosts.
-- Designed for PHP 8.0+ / WordPress 6.2+. Test on a staging WordPress site before running bulk updates in production.
+## Notes
+- Built to run cleanly inside WordPress (PHP 8.0+, WP 6.2+) with zero paid APIs or external dependencies.
+- Test bulk updates (URL Changer / Auto-Links) on a staging site before running in production.
 
 ## License
 

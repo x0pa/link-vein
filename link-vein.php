@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Link Vein
  * Plugin URI:        https://x0pa.github.io/link-vein/
- * Description:       100% free, local-first internal linking plugin for WordPress. Orphan page finder, local BM25 link suggestions, safe HTML mutator with byte-exact undo snapshots, broken link tracker, URL changer, keyword auto-link rules, PageRank link equity, and anchor cannibalization reports. Zero AI credits required.
+ * Description:       Free internal linking plugin for WordPress. Find orphan pages, get smart internal link suggestions, track broken links, bulk-change URLs, automate keyword links, score link equity, and undo any edit safely. No subscriptions or AI credits required.
  * Version:           0.2.0
  * Requires at least: 6.2
  * Requires PHP:      8.0

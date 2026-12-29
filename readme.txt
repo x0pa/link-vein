@@ -8,7 +8,7 @@ Stable tag: 0.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-100% free, local-first internal linking plugin for WordPress. Zero AI credits, zero subscriptions, zero phone-home.
+Free internal linking plugin for WordPress. No subscriptions, no AI credits, no external services.
 
 == Description ==
 
