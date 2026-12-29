@@ -8,7 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-class OpenLinks_Html_Mutator {
+class Link_Vein_Html_Mutator {
 
     private const ALWAYS_FORBIDDEN = array( 'a', 'code', 'pre', 'script', 'style', 'textarea', 'button', 'label', 'select', 'option', 'svg' );
     private const HEADING_TAGS     = array( 'h1', 'h2', 'h3', 'h4', 'h5', 'h6' );
@@ -42,7 +42,7 @@ class OpenLinks_Html_Mutator {
                         }
                     } elseif ( $skip_depth === 0 && $name === 'a' ) {
                         if ( $is_close && $in_a ) {
-                            $clean_anchor = trim( strip_tags( $anchor ) );
+                            $clean_anchor = trim( wp_strip_all_tags( $anchor ) );
                             if ( $cur_url !== '' ) {
                                 $links[] = array(
                                     'url'         => $cur_url,
@@ -202,7 +202,7 @@ class OpenLinks_Html_Mutator {
                 if ( ! str_starts_with( $raw, '<!--' ) ) {
                     [ $is_close, $name ] = self::parse_tag_name( $raw );
                     if ( $name === 'a' && ! $is_close && self::get_attr( $raw, 'href' ) === $old_u ) {
-                        $escaped = htmlspecialchars( $new_u, ENT_QUOTES, 'UTF-8' );
+                        $escaped = esc_url( $new_u );
                         $raw     = str_replace(
                             array( '"' . $old_u . '"', "'" . $old_u . "'" ),
                             array( '"' . $escaped . '"', "'" . $escaped . "'" ),
@@ -222,13 +222,12 @@ class OpenLinks_Html_Mutator {
     }
 
     private static function rewrite_text_segment( string $seg, string $phrase, string $target_url, int $remaining ): array {
-        // Split around [shortcodes] so we never inject inside shortcode syntax.
         $parts    = preg_split( '/(\[[^\]]*\])/', $seg, -1, PREG_SPLIT_DELIM_CAPTURE );
         $out      = '';
         $done     = 0;
         $context  = '';
         $pattern  = '/\b(' . preg_quote( $phrase, '/' ) . ')\b/iu';
-        $safe_url = htmlspecialchars( $target_url, ENT_QUOTES, 'UTF-8' );
+        $safe_url = esc_url( $target_url );
 
         foreach ( $parts as $part ) {
             if ( $part === '' ) {

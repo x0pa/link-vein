@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag (e.g. v0.1.0)"
+        description: "Release tag (e.g. v0.2.0)"
         required: true
         type: string
 
@@ -30,10 +30,11 @@ jobs:
 
       - name: Package WordPress plugin
         run: |
-          mkdir -p dist
-          ZIP="dist/link-vein-wp-plugin-${{ steps.ver.outputs.tag }}.zip"
-          (cd wp-plugin && zip -r "../$ZIP" openlinks)
-          (cd dist && sha256sum "link-vein-wp-plugin-${{ steps.ver.outputs.tag }}.zip" > SHA256SUMS.txt)
+          mkdir -p dist stage/link-vein
+          cp -r link-vein.php uninstall.php readme.txt LICENSE includes assets stage/link-vein/
+          ZIP="dist/link-vein-${{ steps.ver.outputs.tag }}.zip"
+          (cd stage && zip -r "../$ZIP" link-vein)
+          (cd dist && sha256sum "link-vein-${{ steps.ver.outputs.tag }}.zip" > SHA256SUMS.txt)
           ls -lh dist/
 
       - name: Create or update GitHub Release
@@ -43,5 +44,5 @@ jobs:
           name: "Link Vein ${{ steps.ver.outputs.tag }}"
           generate_release_notes: true
           files: |
-            dist/link-vein-wp-plugin-${{ steps.ver.outputs.tag }}.zip
+            dist/link-vein-${{ steps.ver.outputs.tag }}.zip
             dist/SHA256SUMS.txt
