@@ -59,18 +59,6 @@ Most WordPress internal linking plugins charge **$59–$399/yr** (plus AI credit
 
 *Release zips (`link-vein-v<version>.zip`) package only these plugin files plus `LICENSE`.*
 
-## Blood & Pora.UI
-
-The Blood + Pora.UI source (`main.blood`, `engine.blood`, `html_mutator.blood`, `model.blood`, `corpus.blood`, `openlinks_tests.blood`, `package.blood`, `package.lock`) lives in this repo using Blood `0.0.25`:
-
-```sh
-export BLOOD=/path/to/blood-0.0.25
-export BLOOD_DB=/tmp/blood-025-link-vein
-
-$BLOOD pkg lock && $BLOOD check && $BLOOD test --guard
-$BLOOD run openlinks.main
-```
-
 ## Notes
 - Built to run cleanly inside WordPress (PHP 8.0+, WP 6.2+) with zero paid APIs or external dependencies.
 - Test bulk updates (URL Changer / Auto-Links) on a staging site before running in production.
