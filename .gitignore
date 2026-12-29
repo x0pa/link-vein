@@ -4,6 +4,7 @@
 /openlinks-app
 *.png
 !docs/*.png
+!website/assets/*.png
 .blood/
 blood-store/
 *.log
