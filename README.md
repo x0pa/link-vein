@@ -6,12 +6,19 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/x0pa/link-vein/releases/latest"><img src="https://img.shields.io/github/v/release/x0pa/link-vein?style=flat-square&color=c8102e" alt="Latest Release"></a>
-  <a href="https://github.com/x0pa/link-vein/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/x0pa/link-vein/release.yml?style=flat-square&label=release" alt="Release Workflow"></a>
+  <a href="https://x0pa.github.io/link-vein/"><img src="https://img.shields.io/badge/Website-x0pa.github.io%2Flink--vein-c8102e?style=flat-square" alt="Website"></a>
+  <a href="https://github.com/x0pa/link-vein/releases/latest"><img src="https://img.shields.io/badge/Release-v0.2.0-c8102e?style=flat-square" alt="Release v0.2.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--2.0--or--later-16653f?style=flat-square" alt="License GPL-2.0-or-later"></a>
   <img src="https://img.shields.io/badge/WordPress-6.2%2B-21759b?style=flat-square" alt="WordPress 6.2+">
   <img src="https://img.shields.io/badge/PHP-8.0%2B-777bb4?style=flat-square" alt="PHP 8.0+">
   <img src="https://img.shields.io/badge/AI%20Credits-0%20required-16653f?style=flat-square" alt="Zero AI credits required">
+</p>
+
+<p align="center">
+  <a href="https://x0pa.github.io/link-vein/"><strong>Website</strong></a> ·
+  <a href="https://github.com/x0pa/link-vein/releases/latest"><strong>Download Plugin (.zip)</strong></a> ·
+  <a href="#features"><strong>Features</strong></a> ·
+  <a href="#install"><strong>Install</strong></a>
 </p>
 
 <p align="center">
