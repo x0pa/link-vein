@@ -1,12 +1,13 @@
 <?php
 /**
- * Plugin Name:       OpenLinks — Free Internal Linking Studio
- * Plugin URI:        https://github.com/openlinks/openlinks
+ * Plugin Name:       Link Vein — Free Internal Linking Studio
+ * Plugin URI:        https://github.com/x0pa/link-vein
  * Description:       100% free, local-first internal linking plugin: orphan page finder, local BM25 link suggestions, safe DOM insertion with undo snapshots, broken link tracker, URL changer, auto-link rules, link equity scoring, and anchor cannibalization reports. Zero AI credits required.
  * Version:           0.1.0
  * Requires at least: 6.2
  * Requires PHP:      8.0
- * Author:            OpenLinks
+ * Author:            Link Vein Contributors
+ * Author URI:        https://x0pa.github.io/link-vein/
  * License:           GPL-2.0-or-later
  * Text Domain:       openlinks
  */
