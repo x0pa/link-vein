@@ -11,6 +11,8 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--2.0--or--later-16653f?style=flat-square" alt="License GPL-2.0-or-later"></a>
   <img src="https://img.shields.io/badge/WordPress-6.2%2B-21759b?style=flat-square" alt="WordPress 6.2+">
   <img src="https://img.shields.io/badge/PHP-8.0%2B-777bb4?style=flat-square" alt="PHP 8.0+">
+  <img src="https://img.shields.io/badge/Blood-0.0.25-151314?style=flat-square" alt="Blood 0.0.25">
+  <img src="https://img.shields.io/badge/UI-Pora.UI-c8102e?style=flat-square" alt="Pora.UI">
   <img src="https://img.shields.io/badge/AI%20Credits-0%20required-16653f?style=flat-square" alt="Zero AI credits required">
 </p>
 
@@ -56,6 +58,18 @@ Most WordPress internal linking plugins charge **$59–$399/yr** (plus AI credit
 ```
 
 *Release zips (`link-vein-v<version>.zip`) package only these plugin files plus `LICENSE`.*
+
+## Blood & Pora.UI
+
+The Blood + Pora.UI source (`main.blood`, `engine.blood`, `html_mutator.blood`, `model.blood`, `corpus.blood`, `openlinks_tests.blood`, `package.blood`, `package.lock`) lives in this repo using Blood `0.0.25`:
+
+```sh
+export BLOOD=/path/to/blood-0.0.25
+export BLOOD_DB=/tmp/blood-025-link-vein
+
+$BLOOD pkg lock && $BLOOD check && $BLOOD test --guard
+$BLOOD run openlinks.main
+```
 
 ## Notes
 - Built to run cleanly inside WordPress (PHP 8.0+, WP 6.2+) with zero paid APIs or external dependencies.
